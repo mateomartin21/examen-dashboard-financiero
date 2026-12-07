@@ -48,6 +48,14 @@ En el dashboard puedes elegir Ana (`admin-empresa-a`, lectura y escritura), Carl
 - Banco, del 1 al 7 de noviembre de 2026, abre en **$1,200.00** y cierra en **$1,450.00**. El 3 de noviembre tiene ingresos, egresos y neto de $0.00, porque ese día solo hay un movimiento inactivo. El saldo permanece en $1,400.00.
 - El primer doble envío después de reiniciar el servidor devolvió `tx-100` en ambas respuestas y elevó el saldo final de Banco una sola vez, a $1,460.00.
 
+### Evidencias
+
+- Banco del 1 al 7 de noviembre, con siete filas y cierre de $1,450.00. [Captura de la serie](evidencias/01-serie-banco.png)
+- El período del 4 al 7 permanece visible después de que termina la consulta anterior de 1.2 segundos. [Captura de la consulta vigente](evidencias/02-consulta-vigente.png)
+- El doble envío devuelve `tx-100` dos veces y el cierre sube de $1,450.00 a $1,460.00. [Captura del doble envío](evidencias/03-doble-envio.png)
+- La sesión de Samuel recibe `Permiso insuficiente` y la tabla queda vacía. [Captura de la sesión sin permisos](evidencias/04-sesion-sin-permisos.png)
+- Resultado de las 15 pruebas, incluidos los casos de lectura y escritura entre empresas. [Salida de pytest](evidencias/05-pytest.txt)
+
 ## Avisos de saldo negativo
 
 Usaría una cola para el procesamiento interno y SSE para entregar avisos al navegador. Al guardar un movimiento, se registra un evento pendiente en la misma transacción de base de datos. Un proceso publica el evento en la cola, y un consumidor calcula el saldo. Si la cuenta pasa de un saldo mayor o igual a cero a uno negativo, el consumidor registra el aviso y el servidor lo entrega por SSE a las sesiones autorizadas de esa empresa.

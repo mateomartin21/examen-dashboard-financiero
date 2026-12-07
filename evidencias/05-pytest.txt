@@ -1,0 +1,20 @@
+============================= test session starts =============================
+collecting ... collected 15 items
+
+tests/test_student.py::test_one_day_period_counts_its_expense_and_excludes_future_income PASSED [  6%]
+tests/test_student.py::test_company_cannot_write_to_another_company_account PASSED [ 13%]
+tests/test_student.py::test_idempotency_compares_normalized_values_and_accepts_a_new_key PASSED [ 20%]
+tests/test_visible.py::test_health_endpoint PASSED                       [ 26%]
+tests/test_visible.py::test_query_requires_a_valid_token PASSED          [ 33%]
+tests/test_visible.py::test_consulta_cannot_create_transactions PASSED   [ 40%]
+tests/test_visible.py::test_foreign_account_is_not_visible PASSED        [ 46%]
+tests/test_visible.py::test_inactive_account_is_not_available PASSED     [ 53%]
+tests/test_visible.py::test_company_owner_can_read_its_account PASSED    [ 60%]
+tests/test_visible.py::test_series_preserves_financial_invariants PASSED [ 66%]
+tests/test_visible.py::test_partial_period_uses_prior_active_transactions PASSED [ 73%]
+tests/test_visible.py::test_cash_account_can_close_negative PASSED       [ 80%]
+tests/test_visible.py::test_savings_account_returns_zero_days PASSED     [ 86%]
+tests/test_visible.py::test_repeating_the_same_key_returns_the_same_transaction PASSED [ 93%]
+tests/test_visible.py::test_reusing_a_key_with_different_data_is_rejected PASSED [100%]
+
+======================== 15 passed, 1 warning in 0.32s ========================
