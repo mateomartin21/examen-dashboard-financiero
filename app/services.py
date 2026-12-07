@@ -44,31 +44,30 @@ def build_financial_series(
     account = get_account_for_session(store, session, account_id)
     transactions = store.list_transactions(account.id)
 
-    # TODO EXAMEN 2 — INVARIANTES DE LA SERIE FINANCIERA
-    # La implementación actual tiene tres defectos intencionales:
-    #   - ignora movimientos activos anteriores al período;
-    #   - incluye movimientos inactivos;
-    #   - omite los días sin movimientos.
-    # El último balance debe coincidir con:
-    # openingBalance + suma de net del período.
     opening_balance = account.opening_balance
-    by_day: dict[date, dict[str, Decimal]] = defaultdict(
-        lambda: {"income": Decimal("0.00"), "expense": Decimal("0.00")}
+    zero = Decimal("0.00")
+    by_day: dict[date, dict[TransactionType, Decimal]] = defaultdict(
+        lambda: {"INCOME": zero, "EXPENSE": zero}
     )
 
     for transaction in transactions:
-        if from_date <= transaction.transaction_date <= to_date:
-            bucket = by_day[transaction.transaction_date]
+        if not transaction.is_active:
+            continue
+        if transaction.transaction_date < from_date:
             if transaction.transaction_type == "INCOME":
-                bucket["income"] += transaction.amount
+                opening_balance += transaction.amount
             else:
-                bucket["expense"] += transaction.amount
+                opening_balance -= transaction.amount
+        elif transaction.transaction_date <= to_date:
+            by_day[transaction.transaction_date][transaction.transaction_type] += transaction.amount
 
     balance = opening_balance
     points: list[FinancialPoint] = []
-    for current_date in sorted(by_day):
-        income = by_day[current_date]["income"]
-        expense = by_day[current_date]["expense"]
+    for day in range(from_date.toordinal(), to_date.toordinal() + 1):
+        current_date = date.fromordinal(day)
+        totals = by_day.get(current_date)
+        income = totals["INCOME"] if totals else zero
+        expense = totals["EXPENSE"] if totals else zero
         net = income - expense
         balance += net
         points.append(
