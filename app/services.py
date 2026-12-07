@@ -104,7 +104,7 @@ def create_transaction(
     account = get_account_for_session(store, session, account_id)
 
     normalized_type = transaction_type.upper()
-    if normalized_type not in {"INCOME", "EXPENSE"}:
+    if normalized_type != "INCOME" and normalized_type != "EXPENSE":
         raise ValidationError("Tipo de movimiento inválido")
 
     try:
@@ -112,6 +112,8 @@ def create_transaction(
     except InvalidOperation as error:
         raise ValidationError("Importe inválido") from error
 
+    if not amount.is_finite():
+        raise ValidationError("Importe inválido")
     if amount <= 0 or amount.as_tuple().exponent < -2:
         raise ValidationError("El importe debe ser positivo y tener máximo dos decimales")
     if not idempotency_key.strip():
@@ -120,7 +122,7 @@ def create_transaction(
     return store.create_transaction(
         account_id=account.id,
         transaction_date=transaction_date,
-        transaction_type=normalized_type,  # type: ignore[arg-type]
+        transaction_type=normalized_type,
         amount=amount,
         idempotency_key=idempotency_key.strip(),
     )
