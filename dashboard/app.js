@@ -68,12 +68,14 @@ const CREATE_TRANSACTION = `
   }
 `;
 
-async function graphql(query, variables = {}) {
+let viewRequest = 0;
+
+async function graphql(query, variables = {}, token = elements.token.value) {
   const response = await fetch("/graphql", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${elements.token.value}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({ query, variables }),
   });
@@ -97,10 +99,14 @@ function formatMoney(value) {
 }
 
 async function loadAccounts() {
+  const request = ++viewRequest;
   setStatus("Cargando cuentas…");
   elements.account.innerHTML = "";
+  elements.mutationResult.textContent = "Todavía no se ha ejecutado.";
+  clearDashboard();
   try {
     const data = await graphql(ACCOUNTS_QUERY);
+    if (request !== viewRequest) return;
     for (const account of data.accounts) {
       const option = document.createElement("option");
       option.value = account.id;
@@ -113,13 +119,14 @@ async function loadAccounts() {
     }
     await loadSeries();
   } catch (error) {
+    if (request !== viewRequest) return;
     setStatus(error.message, true);
-    clearDashboard();
   }
 }
 
 async function loadSeries() {
   if (!elements.account.value) return;
+  const request = ++viewRequest;
   const requestedAccount = elements.account.value;
   const requestedFrom = elements.fromDate.value;
   const requestedTo = elements.toDate.value;
@@ -134,13 +141,12 @@ async function loadSeries() {
       delayMs,
     });
 
-    // TODO EXAMEN 4 — RESPUESTAS FUERA DE ORDEN
-    // Si una petición lenta termina después que otra más reciente, este código
-    // pinta datos obsoletos. Implementa una estrategia y explica en README.md
-    // por qué elegiste AbortController, un número de secuencia u otra opción.
+    // Cambiar de sesión también invalida las consultas de la vista anterior.
+    if (request !== viewRequest) return;
     renderSeries(data.accountFinancialSeries);
     setStatus(`Actualizado: ${data.accountFinancialSeries.accountName}.`);
   } catch (error) {
+    if (request !== viewRequest) return;
     setStatus(error.message, true);
     clearDashboard();
   }
@@ -158,6 +164,7 @@ function clearDashboard() {
   }
   elements.chart.innerHTML = "";
   elements.points.innerHTML = "";
+  elements.periodLabel.textContent = "";
 }
 
 function renderSeries(series) {
@@ -283,6 +290,7 @@ function renderChart(points) {
 
 async function runDuplicateTest() {
   if (!elements.account.value) return;
+  const token = elements.token.value;
   const key = crypto.randomUUID();
   const input = {
     accountId: elements.account.value,
@@ -295,8 +303,9 @@ async function runDuplicateTest() {
   elements.duplicateTest.disabled = true;
   elements.mutationResult.textContent = "Enviando…";
   try {
-    const first = await graphql(CREATE_TRANSACTION, { input });
-    const second = await graphql(CREATE_TRANSACTION, { input });
+    const first = await graphql(CREATE_TRANSACTION, { input }, token);
+    const second = await graphql(CREATE_TRANSACTION, { input }, token);
+    if (token !== elements.token.value) return;
     elements.mutationResult.textContent = JSON.stringify(
       {
         firstId: first.createTransaction.id,
@@ -310,7 +319,9 @@ async function runDuplicateTest() {
     );
     await loadSeries();
   } catch (error) {
-    elements.mutationResult.textContent = `Error: ${error.message}`;
+    if (token === elements.token.value) {
+      elements.mutationResult.textContent = `Error: ${error.message}`;
+    }
   } finally {
     elements.duplicateTest.disabled = false;
   }
